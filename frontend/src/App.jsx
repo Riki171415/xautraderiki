@@ -30,6 +30,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import OHLPanel from './components/OHLPanel';
 import CandlestickChart from './components/CandlestickChart';
+import BuySellZones from './components/BuySellZones';
 import H4Workspace from './components/H4Workspace';
 import MarketCycleAnalysis from './components/MarketCycleAnalysis';
 import Leak4RegTable from './components/Leak4RegTable';
@@ -287,7 +288,10 @@ export default function App() {
         {viewMode==='analysis'&&analysisTab==='h4'&&<H4Workspace activeTab={h4Tab} onTab={setH4Tab} alertSettings={alertSettings} onAlertSettings={setAlertSettings} data={data} liveTick={liveTick} now={clock} timeframe={timeframe} onSelect={setTimeframe} onGlobal={()=>navigate('global')} onMarket={()=>navigate('cycle')} tolerance={h4Tolerance} onTolerance={setH4Tolerance}/>}
         {viewMode==='sources'&&<details className="data-notes"><summary>Informasi sumber data & perhitungan</summary><p className="text-[11px] text-slate-400 leading-relaxed mt-2">Basis harga: {broker === 'BINANCE' ? 'Binance Spot · ' : 'Bid · '} {broker === 'BINANCE' ? 'Binance Spot' : 'Exness MT5'}. Perbedaan waktu snapshot dapat menyebabkan selisih sesaat antar-panel. Angka estimasi uang/lot pada plan masih memakai rumus metode, belum divalidasi terhadap ukuran kontrak dan mata uang akun; jangan dianggap sebagai profit/rugi akun. Level tersentuh bukan bukti transaksi atau profit.</p></details>}
         {(viewMode === 'candles') && (
+          <>
+          <BuySellZones data={data} liveTick={liveTick} tolerance={h4Tolerance} timeframe={timeframe} onSelect={setTimeframe} />
           <CandlestickChart tolerance={h4Tolerance} data={data} liveTick={liveTick} symbol={symbol} timeframe={timeframe} broker={broker} />
+          </>
         )}
 
         {/* ════════════════════════════════════════════════════════════════════════
@@ -300,6 +304,7 @@ export default function App() {
             <section className="cop-panel home-overview"><div><p className="workspace-eyebrow">BERANDA</p><h2>Kondisi market, dalam satu pandangan</h2><p>{data?.marketCycle?.activeSession||'Menunggu sesi'} · {data?.broker?.name||broker} · {symbol}</p></div><button className="chart-toggle chart-toggle-active" onClick={()=>navigate('global')}>Mulai analisis →</button></section>
             {/* 1. OHL Metrics & Intraday Range Bar */}
             <OHLPanel data={data} liveTick={liveTick} />
+            <BuySellZones data={data} liveTick={liveTick} tolerance={h4Tolerance} timeframe={timeframe} onSelect={tf=>{setTimeframe(tf);navigate('candles');}} />
 
             <section className="cop-panel home-actions"><p>Rencana entry, risiko dan penjelasan lengkap tersedia di Terminal & Entry.</p><button className="chart-toggle" onClick={()=>navigate('entries')}>Buka Terminal & Entry →</button><button className="chart-toggle" onClick={()=>navigate('ohlc')}>Lihat tabel OHLC</button></section>
           </div>

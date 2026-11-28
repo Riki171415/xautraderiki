@@ -1,0 +1,768 @@
+{
+ "generatedAt": "2026-11-28T05:53:46.704Z",
+ "source": "MT5 Exness XAUUSDc",
+ "costs": "avgR/winRate tanpa biaya; netR = avgR dikurangi spread median 0,24 USD dibagi risiko rata-rata. Komisi & slippage belum dihitung",
+ "timeframes": {
+  "15m": {
+   "label": "M15",
+   "path": "M1",
+   "from": "2026-08-19",
+   "to": "2026-11-27",
+   "periods": 6609,
+   "buy": {
+    "level": "S3",
+    "winRate": 64,
+    "avgR": -0.003,
+    "netR": -0.023,
+    "avgRisk": 11.825,
+    "avgROptimis": 0.052,
+    "entries": 54,
+    "devAvgR": -0.138,
+    "cmpAvgR": 0.142,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "sell": {
+    "level": "R1",
+    "winRate": 56.7,
+    "avgR": 0.041,
+    "netR": -0.02,
+    "avgRisk": 3.911,
+    "avgROptimis": 0.068,
+    "entries": 1085,
+    "devAvgR": 0.057,
+    "cmpAvgR": 0.026,
+    "stable": true,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "bestSession": {
+    "session": "EROPA",
+    "winRate": 49.7,
+    "avgR": 0.022,
+    "netR": -0.043,
+    "avgROptimis": 0.051,
+    "entries": 1939,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "TRANSISI",
+    "winRate": 46.5,
+    "avgR": -0.081,
+    "netR": -0.173,
+    "avgROptimis": -0.056,
+    "entries": 271,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "EROPA",
+     "winRate": 49.7,
+     "avgR": 0.022,
+     "netR": -0.043,
+     "avgROptimis": 0.051,
+     "entries": 1939,
+     "stable": true
+    },
+    {
+     "session": "USA",
+     "winRate": 48.6,
+     "avgR": -0.002,
+     "netR": -0.055,
+     "avgROptimis": 0.016,
+     "entries": 2530,
+     "stable": false
+    },
+    {
+     "session": "ASIA",
+     "winRate": 46.9,
+     "avgR": -0.038,
+     "netR": -0.096,
+     "avgROptimis": -0.007,
+     "entries": 2645,
+     "stable": false
+    },
+    {
+     "session": "TRANSISI",
+     "winRate": 46.5,
+     "avgR": -0.081,
+     "netR": -0.173,
+     "avgROptimis": -0.056,
+     "entries": 271,
+     "stable": false
+    }
+   ],
+   "tenYear": null
+  },
+  "30m": {
+   "label": "M30",
+   "path": "M1",
+   "from": "2026-08-19",
+   "to": "2026-11-27",
+   "periods": 3304,
+   "buy": {
+    "level": "S3",
+    "winRate": 75,
+    "avgR": -0.006,
+    "netR": -0.019,
+    "avgRisk": 18.804,
+    "avgROptimis": 0.032,
+    "entries": 39,
+    "devAvgR": -0.12,
+    "cmpAvgR": 0.073,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "sell": {
+    "level": "R2",
+    "winRate": 77.1,
+    "avgR": 0.051,
+    "netR": 0.023,
+    "avgRisk": 8.611,
+    "avgROptimis": 0.058,
+    "entries": 218,
+    "devAvgR": 0.027,
+    "cmpAvgR": 0.074,
+    "stable": true,
+    "verdict": "TIPIS"
+   },
+   "bestSession": {
+    "session": "USA",
+    "winRate": 50.9,
+    "avgR": 0.009,
+    "netR": -0.027,
+    "avgROptimis": 0.026,
+    "entries": 1206,
+    "stable": false
+   },
+   "worstSession": {
+    "session": "TRANSISI",
+    "winRate": 40.8,
+    "avgR": -0.172,
+    "netR": -0.236,
+    "avgROptimis": -0.172,
+    "entries": 154,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "USA",
+     "winRate": 50.9,
+     "avgR": 0.009,
+     "netR": -0.027,
+     "avgROptimis": 0.026,
+     "entries": 1206,
+     "stable": false
+    },
+    {
+     "session": "EROPA",
+     "winRate": 49,
+     "avgR": -0.024,
+     "netR": -0.069,
+     "avgROptimis": -0.001,
+     "entries": 1046,
+     "stable": false
+    },
+    {
+     "session": "ASIA",
+     "winRate": 45.3,
+     "avgR": -0.09,
+     "netR": -0.131,
+     "avgROptimis": -0.087,
+     "entries": 1338,
+     "stable": false
+    },
+    {
+     "session": "TRANSISI",
+     "winRate": 40.8,
+     "avgR": -0.172,
+     "netR": -0.236,
+     "avgROptimis": -0.172,
+     "entries": 154,
+     "stable": false
+    }
+   ],
+   "tenYear": null
+  },
+  "1h": {
+   "label": "H1",
+   "path": "M1",
+   "from": "2026-08-19",
+   "to": "2026-11-27",
+   "periods": 1649,
+   "buy": {
+    "level": "PV",
+    "winRate": 41.2,
+    "avgR": -0.021,
+    "netR": -0.054,
+    "avgRisk": 7.381,
+    "avgROptimis": -0.008,
+    "entries": 523,
+    "devAvgR": 0.039,
+    "cmpAvgR": -0.079,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "sell": {
+    "level": "PV",
+    "winRate": 48.1,
+    "avgR": 0.094,
+    "netR": 0.061,
+    "avgRisk": 7.342,
+    "avgROptimis": 0.098,
+    "entries": 575,
+    "devAvgR": 0.147,
+    "cmpAvgR": 0.037,
+    "stable": true,
+    "verdict": "UNGGUL"
+   },
+   "bestSession": {
+    "session": "EROPA",
+    "winRate": 51.9,
+    "avgR": 0.067,
+    "netR": 0.033,
+    "avgROptimis": 0.085,
+    "entries": 491,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "TRANSISI",
+    "winRate": 48,
+    "avgR": -0.02,
+    "netR": -0.072,
+    "avgROptimis": -0.02,
+    "entries": 79,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "EROPA",
+     "winRate": 51.9,
+     "avgR": 0.067,
+     "netR": 0.033,
+     "avgROptimis": 0.085,
+     "entries": 491,
+     "stable": true
+    },
+    {
+     "session": "USA",
+     "winRate": 46.6,
+     "avgR": -0.013,
+     "netR": -0.038,
+     "avgROptimis": 0.011,
+     "entries": 603,
+     "stable": false
+    },
+    {
+     "session": "ASIA",
+     "winRate": 47.9,
+     "avgR": -0.033,
+     "netR": -0.062,
+     "avgROptimis": -0.033,
+     "entries": 714,
+     "stable": false
+    },
+    {
+     "session": "TRANSISI",
+     "winRate": 48,
+     "avgR": -0.02,
+     "netR": -0.072,
+     "avgROptimis": -0.02,
+     "entries": 79,
+     "stable": false
+    }
+   ],
+   "tenYear": null
+  },
+  "4h": {
+   "label": "H4",
+   "path": "M5",
+   "from": "2025-07-08",
+   "to": "2026-11-27",
+   "periods": 2075,
+   "buy": {
+    "level": "PV",
+    "winRate": 44.7,
+    "avgR": 0.057,
+    "netR": 0.041,
+    "avgRisk": 14.789,
+    "avgROptimis": 0.064,
+    "entries": 710,
+    "devAvgR": 0.083,
+    "cmpAvgR": 0.028,
+    "stable": true,
+    "verdict": "TIPIS"
+   },
+   "sell": {
+    "level": "PV",
+    "winRate": 48.9,
+    "avgR": 0.048,
+    "netR": 0.035,
+    "avgRisk": 17.435,
+    "avgROptimis": 0.056,
+    "entries": 649,
+    "devAvgR": 0.026,
+    "cmpAvgR": 0.07,
+    "stable": true,
+    "verdict": "TIPIS"
+   },
+   "bestSession": {
+    "session": "EROPA",
+    "winRate": 56.1,
+    "avgR": 0.092,
+    "netR": 0.077,
+    "avgROptimis": 0.101,
+    "entries": 721,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "ASIA",
+    "winRate": 49.1,
+    "avgR": -0.027,
+    "netR": -0.042,
+    "avgROptimis": -0.023,
+    "entries": 975,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "EROPA",
+     "winRate": 56.1,
+     "avgR": 0.092,
+     "netR": 0.077,
+     "avgROptimis": 0.101,
+     "entries": 721,
+     "stable": true
+    },
+    {
+     "session": "USA",
+     "winRate": 54.4,
+     "avgR": 0.034,
+     "netR": 0.023,
+     "avgROptimis": 0.046,
+     "entries": 693,
+     "stable": true
+    },
+    {
+     "session": "ASIA",
+     "winRate": 49.1,
+     "avgR": -0.027,
+     "netR": -0.042,
+     "avgROptimis": -0.023,
+     "entries": 975,
+     "stable": false
+    }
+   ],
+   "tenYear": {
+    "label": "H4 10th",
+    "path": "H1",
+    "from": "2017-03-01",
+    "to": "2026-11-27",
+    "periods": 14456,
+    "buy": {
+     "level": "S3",
+     "winRate": 71.5,
+     "avgR": 0.03,
+     "netR": 0.014,
+     "avgRisk": 14.667,
+     "avgROptimis": 0.113,
+     "entries": 362,
+     "devAvgR": 0.008,
+     "cmpAvgR": 0.048,
+     "stable": true,
+     "verdict": "TIPIS"
+    },
+    "sell": {
+     "level": "R3",
+     "winRate": 71.2,
+     "avgR": -0.02,
+     "netR": -0.038,
+     "avgRisk": 13.21,
+     "avgROptimis": 0.031,
+     "entries": 321,
+     "devAvgR": -0.01,
+     "cmpAvgR": -0.029,
+     "stable": false,
+     "verdict": "TIDAK UNGGUL"
+    },
+    "bestSession": {
+     "session": "TRANSISI",
+     "winRate": 51.4,
+     "avgR": 0.074,
+     "netR": 0.034,
+     "avgROptimis": 0.106,
+     "entries": 259,
+     "stable": true
+    },
+    "worstSession": {
+     "session": "ASIA",
+     "winRate": 39.8,
+     "avgR": -0.166,
+     "netR": -0.215,
+     "avgROptimis": 0.203,
+     "entries": 6921,
+     "stable": false
+    },
+    "sessions": [
+     {
+      "session": "TRANSISI",
+      "winRate": 51.4,
+      "avgR": 0.074,
+      "netR": 0.034,
+      "avgROptimis": 0.106,
+      "entries": 259,
+      "stable": true
+     },
+     {
+      "session": "USA",
+      "winRate": 45.7,
+      "avgR": -0.043,
+      "netR": -0.072,
+      "avgROptimis": 0.156,
+      "entries": 4553,
+      "stable": false
+     },
+     {
+      "session": "EROPA",
+      "winRate": 42.6,
+      "avgR": -0.079,
+      "netR": -0.123,
+      "avgROptimis": 0.165,
+      "entries": 5678,
+      "stable": false
+     },
+     {
+      "session": "ASIA",
+      "winRate": 39.8,
+      "avgR": -0.166,
+      "netR": -0.215,
+      "avgROptimis": 0.203,
+      "entries": 6921,
+      "stable": false
+     }
+    ]
+   }
+  },
+  "1d": {
+   "label": "Daily",
+   "path": "M5",
+   "from": "2025-07-10",
+   "to": "2026-11-26",
+   "periods": 358,
+   "buy": {
+    "level": "S2",
+    "winRate": 62.9,
+    "avgR": 0.28,
+    "netR": 0.27,
+    "avgRisk": 24.523,
+    "avgROptimis": 0.28,
+    "entries": 41,
+    "devAvgR": 0.543,
+    "cmpAvgR": 0.053,
+    "stable": true,
+    "verdict": "UNGGUL"
+   },
+   "sell": {
+    "level": "PV",
+    "winRate": 45.1,
+    "avgR": -0.006,
+    "netR": -0.012,
+    "avgRisk": 39.895,
+    "avgROptimis": -0.006,
+    "entries": 124,
+    "devAvgR": -0.068,
+    "cmpAvgR": 0.034,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "bestSession": {
+    "session": "EROPA",
+    "winRate": 61.5,
+    "avgR": 0.175,
+    "netR": 0.168,
+    "avgROptimis": 0.175,
+    "entries": 75,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "ASIA",
+    "winRate": 43.9,
+    "avgR": -0.047,
+    "netR": -0.056,
+    "avgROptimis": -0.047,
+    "entries": 320,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "EROPA",
+     "winRate": 61.5,
+     "avgR": 0.175,
+     "netR": 0.168,
+     "avgROptimis": 0.175,
+     "entries": 75,
+     "stable": true
+    },
+    {
+     "session": "USA",
+     "winRate": 50.8,
+     "avgR": 0.011,
+     "netR": 0.005,
+     "avgROptimis": 0.058,
+     "entries": 107,
+     "stable": false
+    },
+    {
+     "session": "ASIA",
+     "winRate": 43.9,
+     "avgR": -0.047,
+     "netR": -0.056,
+     "avgROptimis": -0.047,
+     "entries": 320,
+     "stable": false
+    }
+   ],
+   "tenYear": {
+    "label": "Daily 10th",
+    "path": "H1",
+    "from": "2017-03-02",
+    "to": "2026-11-26",
+    "periods": 2512,
+    "buy": {
+     "level": "PV",
+     "winRate": 41,
+     "avgR": -0.04,
+     "netR": -0.062,
+     "avgRisk": 11.248,
+     "avgROptimis": 0.054,
+     "entries": 899,
+     "devAvgR": -0.028,
+     "cmpAvgR": -0.054,
+     "stable": false,
+     "verdict": "TIDAK UNGGUL"
+    },
+    "sell": {
+     "level": "PV",
+     "winRate": 37,
+     "avgR": -0.128,
+     "netR": -0.146,
+     "avgRisk": 13.553,
+     "avgROptimis": 0.012,
+     "entries": 851,
+     "devAvgR": -0.169,
+     "cmpAvgR": -0.09,
+     "stable": false,
+     "verdict": "TIDAK UNGGUL"
+    },
+    "bestSession": {
+     "session": "USA",
+     "winRate": 39,
+     "avgR": -0.084,
+     "netR": -0.103,
+     "avgROptimis": 0.15,
+     "entries": 910,
+     "stable": false
+    },
+    "worstSession": {
+     "session": "ASIA",
+     "winRate": 38.1,
+     "avgR": -0.171,
+     "netR": -0.196,
+     "avgROptimis": 0.188,
+     "entries": 2068,
+     "stable": false
+    },
+    "sessions": [
+     {
+      "session": "USA",
+      "winRate": 39,
+      "avgR": -0.084,
+      "netR": -0.103,
+      "avgROptimis": 0.15,
+      "entries": 910,
+      "stable": false
+     },
+     {
+      "session": "EROPA",
+      "winRate": 39.1,
+      "avgR": -0.162,
+      "netR": -0.185,
+      "avgROptimis": 0.102,
+      "entries": 823,
+      "stable": false
+     },
+     {
+      "session": "ASIA",
+      "winRate": 38.1,
+      "avgR": -0.171,
+      "netR": -0.196,
+      "avgROptimis": 0.188,
+      "entries": 2068,
+      "stable": false
+     }
+    ]
+   }
+  },
+  "1w": {
+   "label": "Week",
+   "path": "H1",
+   "from": "2017-03-12",
+   "to": "2026-11-15",
+   "periods": 506,
+   "buy": {
+    "level": "PV",
+    "winRate": 48.4,
+    "avgR": 0.102,
+    "netR": 0.095,
+    "avgRisk": 31.184,
+    "avgROptimis": 0.102,
+    "entries": 177,
+    "devAvgR": 0.041,
+    "cmpAvgR": 0.173,
+    "stable": true,
+    "verdict": "UNGGUL"
+   },
+   "sell": {
+    "level": "PV",
+    "winRate": 44.2,
+    "avgR": -0.013,
+    "netR": -0.02,
+    "avgRisk": 34.447,
+    "avgROptimis": -0.013,
+    "entries": 147,
+    "devAvgR": -0.066,
+    "cmpAvgR": 0.041,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "bestSession": {
+    "session": "ASIA",
+    "winRate": 55,
+    "avgR": 0.119,
+    "netR": 0.112,
+    "avgROptimis": 0.119,
+    "entries": 159,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "USA",
+    "winRate": 42.5,
+    "avgR": -0.041,
+    "netR": -0.049,
+    "avgROptimis": -0.003,
+    "entries": 218,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "ASIA",
+     "winRate": 55,
+     "avgR": 0.119,
+     "netR": 0.112,
+     "avgROptimis": 0.119,
+     "entries": 159,
+     "stable": true
+    },
+    {
+     "session": "EROPA",
+     "winRate": 48.5,
+     "avgR": -0.005,
+     "netR": -0.014,
+     "avgROptimis": 0.004,
+     "entries": 144,
+     "stable": false
+    },
+    {
+     "session": "USA",
+     "winRate": 42.5,
+     "avgR": -0.041,
+     "netR": -0.049,
+     "avgROptimis": -0.003,
+     "entries": 218,
+     "stable": false
+    }
+   ],
+   "tenYear": null
+  },
+  "1M": {
+   "label": "Month",
+   "path": "H1",
+   "from": "2017-04-01",
+   "to": "2026-10-01",
+   "periods": 115,
+   "buy": {
+    "level": "PV",
+    "winRate": 54.5,
+    "avgR": 0.102,
+    "netR": 0.1,
+    "avgRisk": 110.231,
+    "avgROptimis": 0.102,
+    "entries": 32,
+    "devAvgR": -0.099,
+    "cmpAvgR": 0.303,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "sell": {
+    "level": "R1",
+    "winRate": 45.5,
+    "avgR": -0.194,
+    "netR": -0.197,
+    "avgRisk": 67.553,
+    "avgROptimis": -0.194,
+    "entries": 18,
+    "devAvgR": 0.117,
+    "cmpAvgR": -0.582,
+    "stable": false,
+    "verdict": "TIDAK UNGGUL"
+   },
+   "bestSession": {
+    "session": "ASIA",
+    "winRate": 53.8,
+    "avgR": 0.066,
+    "netR": 0.064,
+    "avgROptimis": 0.066,
+    "entries": 35,
+    "stable": true
+   },
+   "worstSession": {
+    "session": "EROPA",
+    "winRate": 33.3,
+    "avgR": -0.132,
+    "netR": -0.136,
+    "avgROptimis": -0.132,
+    "entries": 31,
+    "stable": false
+   },
+   "sessions": [
+    {
+     "session": "ASIA",
+     "winRate": 53.8,
+     "avgR": 0.066,
+     "netR": 0.064,
+     "avgROptimis": 0.066,
+     "entries": 35,
+     "stable": true
+    },
+    {
+     "session": "USA",
+     "winRate": 50,
+     "avgR": -0.066,
+     "netR": -0.07,
+     "avgROptimis": -0.066,
+     "entries": 45,
+     "stable": false
+    },
+    {
+     "session": "EROPA",
+     "winRate": 33.3,
+     "avgR": -0.132,
+     "netR": -0.136,
+     "avgROptimis": -0.132,
+     "entries": 31,
+     "stable": false
+    }
+   ],
+   "tenYear": null
+  }
+ }
+}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '../config';
 import {binanceCandles} from '../binancePublic.mjs';
 import { applyBid, chartCandles, findFractals } from '../chartLogic.mjs';
+import { zoneForColumn } from '../buySellZones.mjs';
 
 const COLORS = { up:'#54c9a0', down:'#e8949c', open:'#f5c66c', pivot:'#a1a9bd', resistance:'#ce9d76', support:'#8daadc' };
 const timeLabel = (ts) => new Date(ts).toLocaleString('id-ID', {timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -13,7 +14,7 @@ export default function CandlestickChart({data, liveTick, symbol, timeframe, bro
   const [received,setReceived] = useState(null);
   const [visible,setVisible] = useState(40);
   const [hover,setHover] = useState(null);
-  const [layers,setLayers] = useState({rs:true,plan:true,fractal:true});
+  const [layers,setLayers] = useState({rs:true,plan:true,fractal:true,zone:true});
   const anchored=useH4Plan(data,liveTick,tolerance);
   const key = `${broker}|${symbol}|${timeframe}`;
   useEffect(()=>{
@@ -77,7 +78,14 @@ export default function CandlestickChart({data, liveTick, symbol, timeframe, bro
   }
   const W=1100,H=450,left=22,right=235,top=28,bottom=42;
   const plotW=W-left-right,plotH=H-top-bottom;
-  const scaleValues=[...shown.flatMap(c=>[c.high,c.low]),...combined.map(l=>l.value)];
+  // Area BUY (S2–S1) dan SELL (R1–R2) untuk timeframe chart; sisi utama mengikuti JIKA.
+  const zoneTf=coherent ? anchored.matrix?.rsColumns?.find(c=>c.timeframe===timeframe) : null;
+  const zone=layers.zone && zoneTf ? zoneForColumn(zoneTf,Number(anchored.price),{tolerance}) : null;
+  const zones=zone?.available ? [
+    {side:'BUY',low:zone.buy.low,high:zone.buy.high,color:'#54c9a0',primary:zone.primary==='BUY'},
+    {side:'SELL',low:zone.sell.low,high:zone.sell.high,color:'#e8949c',primary:zone.primary==='SELL'},
+  ] : [];
+  const scaleValues=[...shown.flatMap(c=>[c.high,c.low]),...combined.map(l=>l.value),...zones.flatMap(z=>[z.low,z.high])];
   const min=scaleValues.length?Math.min(...scaleValues):0,max=scaleValues.length?Math.max(...scaleValues):1;
   const pad=Math.max((max-min)*.12, .1);
   const y=value=>top+(max+pad-value)/(max-min+2*pad)*plotH;
@@ -98,7 +106,7 @@ export default function CandlestickChart({data, liveTick, symbol, timeframe, bro
         <p className="text-xs text-slate-400 mt-1">{broker==='EXNESS'?'Candle MT5 Exness · harga chart memakai Bid':'Candle sumber pasar terpilih'} · waktu WIB</p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        {[['fractal','Fractal 5 candle'],['rs','Level RS'],['plan','Plan Busur']].map(([id,label])=><button type="button" key={id} aria-pressed={layers[id]} onClick={()=>setLayers(s=>({...s,[id]:!s[id]}))} className={`chart-toggle ${layers[id]?'chart-toggle-active':''}`}>{label}</button>)}
+        {[['zone','Area Buy/Sell'],['fractal','Fractal 5 candle'],['rs','Level RS'],['plan','Plan Busur']].map(([id,label])=><button type="button" key={id} aria-pressed={layers[id]} onClick={()=>setLayers(s=>({...s,[id]:!s[id]}))} className={`chart-toggle ${layers[id]?'chart-toggle-active':''}`}>{label}</button>)}
         <label className="text-xs text-slate-400">Tampilan <select aria-label="Jumlah candle yang ditampilkan" value={visible} onChange={e=>{setVisible(Number(e.target.value));setHover(null);}} className="ml-2 bg-slate-900 border border-slate-600 rounded-lg p-2 text-slate-200"><option value="25">25</option><option value="40">40</option><option value="100">Semua ({candles.length})</option></select></label>
       </div>
     </div>
@@ -113,6 +121,7 @@ export default function CandlestickChart({data, liveTick, symbol, timeframe, bro
         <rect width={W} height={H} fill="#0a101c" rx="12" />
         {[0,1,2,3,4,5].map(i=>{const price=min-pad+(max-min+2*pad)*i/5;return <g key={i}><line x1={left} x2={W-right} y1={y(price)} y2={y(price)} stroke="#1c293b" strokeWidth="1"/><text x={W-right+7} y={y(price)+4} fill="#71839c" fontSize="10">{fmt(price)}</text></g>;})}
         <rect x={x(shown.length-1)-step/2} y={top} width={step} height={plotH} fill="#f5c66c" opacity=".045" />
+        {zones.map(z=><g key={z.side} pointerEvents="none"><title>Area {z.side} · {fmt(z.low)} – {fmt(z.high)}{z.primary?' · utama (searah JIKA)':' · lawan arah JIKA'}</title><rect x={left} width={plotW} y={y(z.high)} height={Math.max(2,y(z.low)-y(z.high))} fill={z.color} opacity={z.primary?.2:.08} stroke={z.color} strokeOpacity={z.primary?.6:.25} strokeDasharray={z.primary?'':'4 4'}/><text x={left+8} y={y(z.high)+12} fill={z.color} fontSize="10.5" fontWeight="700" opacity={z.primary?1:.6}>AREA {z.side}{z.primary?' · UTAMA':''}</text></g>)}
         {combined.map((l,i)=><line key={i} x1={left} x2={W-right} y1={y(l.value)} y2={y(l.value)} stroke={l.color} strokeDasharray={l.priority===1?'':'5 6'} strokeWidth={l.priority===1?1.5:1} opacity=".72"/>)}
         {shown.map((c,i)=>{const color=c.close>=c.open?COLORS.up:COLORS.down;const body=Math.max(1.5,Math.abs(y(c.open)-y(c.close)));return <g key={c.timestamp}>
           <title>{timeLabel(c.timestamp)} O {fmt(c.open)} H {fmt(c.high)} L {fmt(c.low)} C {fmt(c.close)}</title>

@@ -45,3 +45,7 @@ __pycache__/
 windows-desktop/build/
 installers/*.exe
 installers/*.zip
+
+# Raw MT5 history dumps (reproducible via docs/export_zone_history.py)
+docs/zone-history-*.json
+!docs/zone-history-coverage.json
