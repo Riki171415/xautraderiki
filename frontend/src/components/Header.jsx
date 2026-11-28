@@ -1,7 +1,7 @@
 import ExnessServerControl from './ExnessServerControl';
 import DataQualityBar from './DataQualityBar';
 export default function Header({symbol,timeframe,broker='EXNESS',data,currentPrice,liveTick,updateDelayed=false,now=Date.now(),onRefresh,onSymbolChange,onTimeframeChange,onBrokerChange,onOpenSources,exnessServer,onExnessServer,activeExnessServer}) {
- const symbols=broker==='BINANCE'?[['PAXG/USDT','PAXG/USDT · Paxos Gold'],['XAUT/USDT','XAUT/USDT · Tether Gold'],['BTC/USDC','BTC/USDC · Bitcoin']]:[['XAUUSD','XAU/USD · Emas'],['BTCUSD','BTC/USD · Bitcoin'],['EURUSD','EUR/USD'],['GBPUSD','GBP/USD']];
+ const symbols=broker==='BINANCE'?[['PAXG/USDT','PAXG/USDT · Futures (Perp)'],['XAUT/USDT','XAUT/USDT · Tether Gold'],['BTC/USDC','BTC/USDC · Bitcoin']]:[['XAUUSD','XAU/USD · Emas'],['BTCUSD','BTC/USD · Bitcoin'],['EURUSD','EUR/USD'],['GBPUSD','GBP/USD']];
  const frames=[['1m','M1'],['5m','M5'],['15m','M15'],['30m','M30'],['1h','H1'],['4h','H4'],['1d','Daily'],['1w','Week'],['1M','Month']];
  return <header className="unified-header">
   <div className="unified-header-controls"><a className="unified-brand" href="#workspace-navigation">COP TAH<small>Analisis lintas timeframe</small></a>

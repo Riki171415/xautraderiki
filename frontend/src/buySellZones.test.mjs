@@ -9,7 +9,9 @@ test('summary lists TFs in each area',()=>{const {summary}=buySellZones([col(),c
 test('historicalHint follows JIKA side and hides losing sessions',()=>{const stats={from:'2025-07-08',to:'2026-11-27',path:'M5',buy:{level:'PV',winRate:44.7,netR:0.041,entries:710,verdict:'TIPIS'},sell:{level:'PV',winRate:48.9,netR:-0.01,entries:649,verdict:'TIDAK UNGGUL'},bestSession:{session:'EROPA',netR:-0.02},worstSession:{session:'ASIA',netR:-0.04}};
  const up=historicalHint(stats,'BUY');assert.equal(up.level,'PV');assert.equal(up.edge,true);assert.equal(up.session,null);assert.equal(up.worstSession,'ASIA');
  assert.equal(historicalHint(stats,'SELL').edge,false);assert.equal(historicalHint(null,'BUY'),null);});
-test('evaluateZoneFilters enforces HTF+Session for H4, HTF only for Week, Conf+HTF+Session for M15, and never passes M30',()=>{
+test('evaluateZoneFilters enforces HTF+Session+walk-forward advanced rules per TF and never passes M30',()=>{
+ const NORMAL_TIME=Date.UTC(2026,10,11,9,0); // Wed 09:00 UTC (Normal)
+ const US_NEWS_TIME=Date.UTC(2026,10,10,13,0); // Tue 13:00 UTC (Rilis AS)
  const cols=[
   col({timeframe:'15m'}),
   col({timeframe:'30m'}),
@@ -19,32 +21,50 @@ test('evaluateZoneFilters enforces HTF+Session for H4, HTF only for Week, Conf+H
   col({timeframe:'1w'}),
   col({timeframe:'1M'}),
  ];
- const eropa=buySellZones(cols,100,{session:'EROPA'});
- const asia=buySellZones(cols,100,{session:'ASIA'});
+ const goodRegime={
+  '15m':{calmVol:true,adxTrend:false,adx:18,rangeRatio:1.0,structure:'UP'},
+  '1h':{calmVol:false,adxTrend:true,adx:26,rangeRatio:2.1,structure:'UP'},
+  '4h':{calmVol:true,adxTrend:false,adx:15,rangeRatio:1.1,structure:'DOWN'}, // BOS mismatch does not block H4
+  '1w':{calmVol:true,adxTrend:false,adx:17,rangeRatio:0.9,structure:'UP'},
+ };
+ const eropa=buySellZones(cols,100,{session:'EROPA',now:NORMAL_TIME,zoneRegime:goodRegime});
+ const asia=buySellZones(cols,100,{session:'ASIA',now:NORMAL_TIME,zoneRegime:goodRegime});
  const byTf=(res,tf)=>res.rows.find(r=>r.timeframe===tf).filter;
- // H4: HTF (1d+1w) UP + session EROPA -> pass; ASIA -> fail
+ // H4: HTF (1d+1w) UP + session EROPA + calmVol -> pass; ASIA -> fail
  assert.equal(byTf(eropa,'4h').pass,true);
  assert.equal(byTf(eropa,'4h').htfOk,true);
  assert.equal(byTf(eropa,'4h').sessionOk,true);
+ assert.equal(byTf(eropa,'4h').calmVolOk,true);
  assert.equal(byTf(asia,'4h').pass,false);
  assert.equal(byTf(asia,'4h').sessionOk,false);
- // Week: HTF (1M) UP -> pass even in ASIA
+ // Week: HTF (1M) UP + calmVol + bos -> pass even in ASIA
  assert.equal(byTf(asia,'1w').pass,true);
  assert.equal(byTf(asia,'1w').sessionRequired,false);
- // M15: requires confOk + htfOk + sessionOk
+ // M15: requires confOk + htfOk + sessionOk + calmVol + bos + noNews
  assert.equal(byTf(eropa,'15m').confOk,true);
  assert.equal(byTf(eropa,'15m').pass,true);
- // Without confluence, M15 fails even in EROPA with aligned HTF
+ // Without confluence, M15 fails even with aligned HTF & regime
  const noConfCols=cols.map(c=>c.timeframe==='1h'?col({timeframe:'1h',sup1:'80'}):c.timeframe==='4h'?col({timeframe:'4h',sup1:'80'}):c);
- const m15NoConf=buySellZones(noConfCols,100,{session:'EROPA'}).rows.find(r=>r.timeframe==='15m').filter;
+ const m15NoConf=buySellZones(noConfCols,100,{session:'EROPA',now:NORMAL_TIME,zoneRegime:goodRegime}).rows.find(r=>r.timeframe==='15m').filter;
  assert.equal(m15NoConf.confOk,false);
  assert.equal(m15NoConf.pass,false);
  // M30: always pass=false
  assert.equal(byTf(eropa,'30m').tested,true);
  assert.equal(byTf(eropa,'30m').pass,false);
- // summary.passed reflects passing labels in EROPA
+ // summary.passed reflects passing labels in EROPA + Normal news
  assert.deepEqual(eropa.summary.passed,['M15','H1','H4','Daily','Week']);
+ assert.equal(eropa.summary.news.blocked,false);
+ // During US news window: M15 & H1 are blocked, while H4 & Daily still pass (per walk-forward)
+ const usNews=buySellZones(cols,100,{session:'EROPA',now:US_NEWS_TIME,zoneRegime:goodRegime});
+ assert.equal(usNews.summary.news.blocked,true);
+ assert.equal(byTf(usNews,'15m').pass,false);
+ assert.equal(byTf(usNews,'1h').pass,false);
+ assert.equal(byTf(usNews,'4h').pass,true);
+ assert.equal(byTf(usNews,'1d').pass,true);
+ // Missing/failing regime blocks 15m/1h/4h/1w, leaves 1d unaffected
+ const noRegime=buySellZones(cols,100,{session:'EROPA',now:NORMAL_TIME});
+ assert.deepEqual(noRegime.summary.passed,['Daily']);
  // Untested TF (e.g. Month) has tested=false
- assert.equal(evaluateZoneFilters(zoneForColumn(col({timeframe:'1M'}),100),cols,'EROPA').tested,false);
+ assert.equal(evaluateZoneFilters(zoneForColumn(col({timeframe:'1M'}),100),cols,'EROPA',{now:NORMAL_TIME}).tested,false);
 });
 

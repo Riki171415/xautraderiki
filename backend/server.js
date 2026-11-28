@@ -14,6 +14,7 @@ const cors = require('cors');
 const http = require('http');
 const path = require('path');
 const { spawn } = require('child_process');
+const { analyzeClosedBars } = require('./zone_regime');
 const { buildH4Compass } = require('./h4_compass');
 const { buildMarketEntry } = require('./market_entry');
 const {marketHabits}=require('./market_habits');
@@ -378,6 +379,7 @@ async function getMultiTfCandles(brokerId = 'EXNESS', marketSymbol = 'XAUUSD') {
   }
 
   const tfs = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M', '3M', '6M', '1Y', '10Y'];
+  const REGIME_TFS = new Set(['15m', '30m', '1h', '4h', '1d', '1w']);
   const res = {};
   let ohlcv1hRaw = null;
   let annualCandles = [];
@@ -391,6 +393,7 @@ async function getMultiTfCandles(brokerId = 'EXNESS', marketSymbol = 'XAUUSD') {
       }
       if (ohlcv && ohlcv.length >= 2) {
         res[tf] = {
+          ...(REGIME_TFS.has(tf) && ohlcv.length >= 6 ? { regime: analyzeClosedBars(ohlcv.slice(0, -1)) } : {}),
           ...(tf === '10Y' && brokerId === 'EXNESS' && exnessSymbolKey(marketSymbol)==='XAUUSD' ? (() => {
             const year=new Date(ohlcv.at(-1)[0]).getUTCFullYear()-10;
             const historical=require('./data/historical_xauusd.json').candles.find(c=>c.date===`${year}-01`);
@@ -749,9 +752,13 @@ async function runAnalysis(symbol = 'XAUUSD', timeframe = '1h', brokerId = 'EXNE
 
     // Leak 4 REG / NexTrumFX Multi-Timeframe Matrix Table
     let leak4RegMatrix = null;
+    const zoneRegime = {};
     try {
       const multiTfMap = await getMultiTfCandles(broker.id, marketSymbol);
-      multiTfMap[timeframe] = { ohlcv_N, ohlcv_B };
+      multiTfMap[timeframe] = { ohlcv_N, ohlcv_B, ...(multiTfMap[timeframe]?.regime ? { regime: multiTfMap[timeframe].regime } : {}) };
+      for (const tfKey of ['15m', '30m', '1h', '4h', '1d', '1w']) {
+        if (multiTfMap[tfKey]?.regime) zoneRegime[tfKey] = multiTfMap[tfKey].regime;
+      }
       leak4RegMatrix = calcLeak4RegMatrix(multiTfMap, ohlcv_N.close, broker.id==='EXNESS'?Math.round((feedState.ask-feedState.bid)*10**decimals):Math.round((broker.spread??0)*10**decimals), decimals);
     } catch (e) {
       console.warn('[Leak4Reg Matrix Error]:', e.message);
@@ -845,7 +852,7 @@ async function runAnalysis(symbol = 'XAUUSD', timeframe = '1h', brokerId = 'EXNE
       timeframe,
       broker,
       decimals,
-      dataSource: broker.id === 'EXNESS' ? (['3M','6M','1Y'].includes(timeframe) ? 'MT5 Exness · agregasi kalender candle MN1' : 'MT5 Exness · ' + feedState.symbol + ' · ' + timeframe) : `Binance Spot · ${marketSymbol}`,
+      dataSource: broker.id === 'EXNESS' ? (['3M','6M','1Y'].includes(timeframe) ? 'MT5 Exness · agregasi kalender candle MN1' : 'MT5 Exness · ' + feedState.symbol + ' · ' + timeframe) : (marketSymbol === 'PAXG/USDT' ? 'Binance Futures · PAXG/USDT PERP' : `Binance Spot · ${marketSymbol}`),
       timestamp: Date.now(),
       candles: candles.slice(-10), // send last 10 candles for mini chart
       ohlcv_N,
@@ -865,6 +872,7 @@ async function runAnalysis(symbol = 'XAUUSD', timeframe = '1h', brokerId = 'EXNE
       subAlurCerita,
       multiTfDecision,
       leak4RegMatrix,
+      zoneRegime,
       entryRecommendations,
       yearlyCandles: (instrumentYears || []).map(([ts, o, h, l, c, v]) => ({
         year: new Date(ts).getUTCFullYear(),
@@ -1037,7 +1045,7 @@ app.get('/api/symbols', (req, res) => {
       {id:'BTCUSD',name:'BTC/USD (Exness)',market:'BTCUSD'},
       {id:'EURUSD',name:'EUR/USD (Exness · EURUSDc)',market:'EURUSD'},
       {id:'GBPUSD',name:'GBP/USD (Exness · GBPUSDc)',market:'GBPUSD'},
-      { id: 'PAXG/USDT', name: 'PAXG/USDT (Paxos Gold)', market: 'PAXG/USDT' },
+      { id: 'PAXG/USDT', name: 'PAXG/USDT (Paxos Gold Futures)', market: 'PAXG/USDT' },
       {id:'BTC/USDC',name:'BTC/USDC (Bitcoin Spot)',market:'BTC/USDC'},
       { id: 'XAUT/USDT', name: 'XAUT/USDT (Tether Gold)', market: 'XAUT/USDT' },
     ],

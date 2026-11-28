@@ -2,13 +2,17 @@
 //  - JIKA UP   (Open N > Open B) → BUY LIMIT di S1, SL S2  → area BUY  = S2…S1 (utama)
 //  - JIKA DOWN (Open N < Open B) → SELL LIMIT di R1, SL R2 → area SELL = R1…R2 (utama)
 // Area sisi lain tetap ditampilkan sebagai area lawan arah JIKA (bukan perintah transaksi).
+import {newsWindowStatus} from './zoneRegime.mjs';
+
 export const ZONE_TF_LABELS={'1m':'M1','5m':'M5','15m':'M15','30m':'M30','1h':'H1','4h':'H4',market:'Market','1d':'Daily','1w':'Week','1M':'Month','3M':'Quarter','6M':'Semester','1Y':'Year'};
 export const ZONE_PARENT_TFS={'15m':['1h','4h'],'30m':['4h','1d'],'1h':['4h','1d'],'4h':['1d','1w'],'1d':['1w','1M'],'1w':['1M']};
+// Syarat lanjutan yang lolos uji walk-forward (train.netR > 0 && test.netR > base.test.netR && test.n >= 15).
+export const ZONE_ADV_RULES={'15m':['calmVol','bos','noNews'],'1h':['adxTrend','bos','noNews'],'4h':['calmVol'],'1d':[],'1w':['calmVol','bos']};
 const CONF_KEYS=['sup3','sup2','sup1','pivot','res1','res2','res3'];
 
 const num=v=>v==null||v===''?NaN:Number(v);
 
-export function evaluateZoneFilters(row,columns=[],session=null){
+export function evaluateZoneFilters(row,columns=[],session=null,{regime=null,now=Date.now(),rules=null}={}){
  const parents=ZONE_PARENT_TFS[row?.timeframe];
  if(!row?.available||!row.primary||!parents)return {tested:false,pass:false};
  const parentCols=parents.map(tf=>(columns||[]).find(c=>c?.timeframe===tf));
@@ -28,12 +32,26 @@ export function evaluateZoneFilters(row,columns=[],session=null){
   return Number.isFinite(v)&&Math.abs(v-entry)<=0.15*risk;
  }));
  const tf=row.timeframe;
+ const advRequired=Array.isArray(rules)?rules:(ZONE_ADV_RULES[tf]||[]);
+ const calmVolOk=regime?.calmVol??null;
+ const adxTrendOk=regime?.adxTrend??null;
+ const bosOk=regime?.structure?regime.structure===row.direction:null;
+ const news=newsWindowStatus(now);
+ const newsOk=!news.blocked;
+ const advChecks={calmVol:calmVolOk===true,adxTrend:adxTrendOk===true,bos:bosOk===true,noNews:newsOk};
+ const advOk=advRequired.every(key=>advChecks[key]);
+
  let pass=false;
- if(tf==='1h'||tf==='4h'||tf==='1d')pass=htfOk&&sessionOk;
- else if(tf==='1w')pass=htfOk;
- else if(tf==='15m')pass=htfOk&&sessionOk&&confOk;
+ if(tf==='1h'||tf==='4h'||tf==='1d')pass=htfOk&&sessionOk&&advOk;
+ else if(tf==='1w')pass=htfOk&&advOk;
+ else if(tf==='15m')pass=htfOk&&sessionOk&&confOk&&advOk;
  else if(tf==='30m')pass=false;
- return {tested:true,htfOk,sessionOk,sessionRequired,confOk,pass,parents};
+ return {
+  tested:true,htfOk,sessionOk,sessionRequired,confOk,
+  calmVolOk,adxTrendOk,adx:regime?.adx??null,rangeRatio:regime?.rangeRatio??null,
+  structure:regime?.structure??null,bosOk,news,newsOk,
+  advRequired,advOk,pass,parents,
+ };
 }
 
 export function zoneForColumn(col,price,{tolerance=0}={}){
@@ -63,15 +81,18 @@ export function zoneForColumn(col,price,{tolerance=0}={}){
 }
 
 export function buySellZones(columns=[],price,options={}){
+ const now=options.now??Date.now();
+ const zoneRegime=options.zoneRegime||null;
  const rows=(columns||[]).map(c=>{
   const r=zoneForColumn(c,price,options);
-  return {...r,filter:evaluateZoneFilters(r,columns,options.session??null)};
+  return {...r,filter:evaluateZoneFilters(r,columns,options.session??null,{regime:zoneRegime?.[r.timeframe]??null,now,rules:options.rules??null})};
  });
  const ready=rows.filter(r=>r.available&&r.status!=='NO_PRICE');
  const summary={
   inBuy:ready.filter(r=>r.status==='IN_BUY').map(r=>r.label),
   inSell:ready.filter(r=>r.status==='IN_SELL').map(r=>r.label),
   passed:ready.filter(r=>r.filter?.pass).map(r=>r.label),
+  news:newsWindowStatus(now),
   buyBias:ready.filter(r=>r.primary==='BUY').length,
   sellBias:ready.filter(r=>r.primary==='SELL').length,
   total:ready.length,

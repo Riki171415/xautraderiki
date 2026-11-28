@@ -1,7 +1,7 @@
 import {loadingOrder,referenceSnapshot,PROVIDER_TFS} from './providerSnapshot.mjs';
 const retained=new Map();
 import {aggregateMonths} from 'virtual:coptah/mt5_data';
-import {binanceCandles,publicJson,binanceSymbol} from './binancePublic.mjs';
+import {binanceCandles,publicJson,binanceSymbol,binanceApiBase} from './binancePublic.mjs';
 import {calcHukumJIKA,calcHukumPerahu,calcRSMatrix,calcHukumBusur,calcHukumHSH,getTradingSession,generateStoryline,calcLeak4RegMatrix} from 'virtual:coptah/rule_engine';
 import {buildH4Compass} from 'virtual:coptah/h4_compass';
 import {analyzeMarketSessions,aggregateActiveMarket} from 'virtual:coptah/market_cycle';
@@ -11,7 +11,7 @@ import {observePlan,alternativeEntries} from 'virtual:coptah/plan_monitor';
 const candle=r=>({timestamp:r[0],open:r[1],high:r[2],low:r[3],close:r[4],volume:r[5],periodEnd:r[6]+1});
 export async function browserBinanceAnalysis(symbol,timeframe,signal,provider='BINANCE') {
  if(provider!=='BINANCE')throw new Error('Sumber data publik hanya Binance Spot.');
- const providerName='Binance Spot';
+ const providerName=symbol==='PAXG/USDT'?'Binance Futures':'Binance Spot';
  const getRows=binanceCandles;
  const tfs=PROVIDER_TFS;
  const scope=provider+'|'+symbol;
@@ -30,11 +30,11 @@ export async function browserBinanceAnalysis(symbol,timeframe,signal,provider='B
    if(rows.length>=2){raw[tf]=rows;map[tf]={ohlcv_N:candle(rows.at(-1)),ohlcv_B:candle(rows.at(-2))};}
  }
  if(!map[timeframe])throw new Error(`Data ${providerName} ${symbol} ${timeframe} belum tersedia. ${failures.get(timeframe)||''}`);
- const now=Date.now(),decimals=/^(EURUSD|GBPUSD)$/.test(symbol)?5:symbol==='BTCUSD'?2:3,broker={id:provider,name:providerName,server:'Binance Spot',decimals},lotCalc={lot:null,risk:null,accountRiskVerified:false,formula:'Belum tersedia',description:'Isi modal dan spesifikasi instrumen sebelum menghitung lot.'};
+ const now=Date.now(),decimals=/^(EURUSD|GBPUSD)$/.test(symbol)?5:symbol==='BTCUSD'?2:3,broker={id:provider,name:providerName,server:providerName,decimals},lotCalc={lot:null,risk:null,accountRiskVerified:false,formula:'Belum tersedia',description:'Isi modal dan spesifikasi instrumen sebelum menghitung lot.'};
  const pair=map[timeframe],n=pair.ohlcv_N,b=pair.ohlcv_B;
  const h4Compass=buildH4Compass(map);
  let quote=null;
- try{const q=await publicJson('ticker/bookTicker',{symbol:binanceSymbol(symbol)},signal);quote={bid:Number(q.bidPrice),ask:Number(q.askPrice)};}catch{}
+ try{const q=await publicJson('ticker/bookTicker',{symbol:binanceSymbol(symbol)},signal,binanceApiBase(symbol));quote={bid:Number(q.bidPrice),ask:Number(q.askPrice)};}catch{}
  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
  const reference=referenceSnapshot(raw,quote,provider,now);
  const price=reference.price??NaN;

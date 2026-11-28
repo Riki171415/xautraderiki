@@ -81,3 +81,31 @@ Pada pengujian historis ini (M15–Daily), aturan berikut **menurunkan** `netR` 
 - **Target TP 2 level (`busur`) dan `partial`:** M15 (−0,091R / −0,050R), M30 (−0,094R / −0,078R), H1 (−0,046R / −0,003R), H4 (0,000R / +0,028R), Daily (+0,012R / +0,012R) semua lebih rendah dari `next` pada M15–Daily (di Week hanya naik tipis: +0,038R / +0,030R vs +0,024R).
 
 Oleh karena itu, filter aktif di panel aplikasi memakai **limit + TP 1 level berikutnya** dengan penyaring `HTF`, `Sesi` (kecuali Week), dan `Konf` (wajib untuk M15). Sampel M15 (±3 bulan) dan Daily TEST (18 entry) masih terbatas; tetap lakukan pengamatan live sebelum mengambil keputusan transaksi.
+
+
+## Uji Walk-Forward 3 Filter Lanjutan (Rezim ATR/ADX, Struktur BOS, Berita AS/NFP)
+
+Reproduksi: `node docs/backtest_advanced_filters.mjs` → `docs/zone-advanced-backtest.json` dan `frontend/src/zoneAdvancedSummary.json`.
+Kode indikator kausal bersama (hanya memakai candle tertutup sebelum N): `frontend/src/zoneRegime.mjs`.
+
+Definisi 3 filter lanjutan yang diuji di atas Base masing-masing TF:
+1. **Rezim Market (`ATR/ADX`):** `calmVol` = rasio range candle B terhadap ATR(14) antara `0,5x–1,8x`; `adxTrend` = Wilder ADX(14) `>= 20`.
+2. **Struktur Pasar (`BOS`):** swing high/low terkonfirmasi (fractal 5-bar tertutup) membentuk tren atau break swing terakhir searah JIKA (`structure === direction`).
+3. **Jadwal Berita AS (`NoNews`):** filter deterministik berbasis jam UTC (bukan API kalender ekonomi) untuk menghindari NFP (Jumat pertama 19.00–21.30 WIB), rilis makro AS (19.15–21.00 WIB), dan jendela FOMC (00.45–02.30 WIB).
+
+Syarat lolos uji ketat: `TRAIN netR > 0`, `TEST netR > Base TEST netR`, dan `TEST n >= 15`.
+
+| TF | Base (TEST) | +Vol (TEST) | +ADX≥20 (TEST) | +BOS (TEST) | +NoNews (TEST) | Terbaik Lolos (TRAIN → TEST) |
+|---|---|---|---|---|---|---|
+| M15 | +0,136R (105) | +0,130R (93) | +0,187R (77) | +0,231R (55) | +0,094R (78) | **Vol+BOS+NoNews:** WR 58,5%→70,6%, +0,057R (65) → **+0,286R** (34) |
+| M30 | −0,101R (1.508) | −0,091R (1.212) | −0,061R (1.069) | −0,093R (534) | −0,115R (1.293) | **Belum lolos** (semua varian negatif di TRAIN & TEST) |
+| H1 | +0,014R (601) | +0,021R (533) | +0,029R (449) | +0,025R (304) | +0,002R (427) | **ADX+BOS+NoNews:** WR 55,9%→54,4%, +0,103R (315) → **+0,059R** (169) |
+| H4 | +0,137R (112) | **+0,149R** (104) | +0,143R (99) | +0,112R (73) | −0,002R (81) | **Vol (`calmVol`):** WR 60,9%→63,5%, +0,134R (238) → **+0,149R** (104) |
+| Daily | +0,461R (18) | +0,331R (14) | +0,391R (15) | +0,230R (12) | +0,412R (13) | **Tetap Base** (tidak ada varian mengalahkan Base TEST) |
+| Week | +0,244R (93) | +0,243R (87) | +0,244R (87) | +0,292R (65) | +0,303R (65) | **Vol+BOS:** WR 55,4%→58,3%, +0,116R (83) → **+0,304R** (60) |
+
+### Temuan Penting & Penerapan di Aplikasi
+- **Tidak ada yang mencapai WR 90%.** Win rate terbaik yang lolos uji walk-forward berada di kisaran **54%–71%**, sesuai target realistis dengan expectancy (`netR`) positif dan drawdown lebih kecil.
+- **Filter yang tidak diterapkan sebagai pemblokir:** pada H4, menghindari jam rilis AS (`NoNews`) justru menjatuhkan hasil TEST dari +0,137R menjadi −0,002R, dan `BOS` menurunkan TEST menjadi +0,112R. Pada Daily, seluruh filter tambahan kalah dari Base (+0,461R). Pada M30, seluruh kombinasi tetap negatif.
+- **Gating di UI (`buySellZones.mjs`):** hanya filter yang lolos uji walk-forward di atas yang memblokir status `LOLOS` (`M15: calmVol+bos+noNews`, `H1: adxTrend+bos+noNews`, `H4: calmVol`, `Week: calmVol+bos`, `Daily: Base`, `M30: tidak lolos`). Indikator lainnya tetap ditampilkan sebagai informasi di kolom **Filter Uji** dan badge **Berita**.
+- **Catatan batas:** data M15/M30 baru ±3 bulan (sampel M15 TEST = 34 entry), dan status berita memakai jadwal jam tetap (bukan kalender ekonomi live yang mendeteksi jadwal khusus/libur AS).

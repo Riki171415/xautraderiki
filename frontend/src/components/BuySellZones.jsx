@@ -4,6 +4,7 @@ import {buySellZones,historicalHint} from '../buySellZones.mjs';
 import {activeSessionAt} from '../liveMatrix.mjs';
 import backtest from '../zoneBacktestSummary.json';
 import filterBacktest from '../zoneFilterSummary.json';
+import advancedBacktest from '../zoneAdvancedSummary.json';
 
 const SELECTABLE=['1m','5m','15m','30m','1h','4h','1d','1w','1M'];
 const TONE={
@@ -20,7 +21,7 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
  const decimals=data?.decimals??3;
  const fmt=n=>Number.isFinite(n)?n.toFixed(decimals):'—';
  const session=activeSessionAt(Date.now(),data?.marketCycle);
- const {rows,summary}=buySellZones(matrix?.rsColumns||[],price,{tolerance,session});
+ const {rows,summary}=buySellZones(matrix?.rsColumns||[],price,{tolerance,session,zoneRegime:data?.zoneRegime,now:Date.now()});
  const shown=onlyPassed?rows.filter(r=>r.filter?.pass):rows;
  // Backtest hanya untuk XAUUSD Exness; instrumen lain tidak diberi statistik pinjaman.
  const tested=/XAU/i.test(data?.symbol||'')&&(data?.broker?.id||'EXNESS')==='EXNESS';
@@ -40,12 +41,21 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
  const filterCell=r=>{
   const f=r.filter;
   if(!f?.tested)return <td className="px-2 py-2 text-slate-500">—</td>;
-  const pill=(ok,text,dim=false)=><span className={`px-1.5 py-0.5 rounded border text-[10px] ${ok?'border-emerald-500/40 text-emerald-300 bg-emerald-500/10':dim?'border-slate-700 text-slate-500':'border-slate-700 text-slate-400'}`}>{text}</span>;
+  const pill=(ok,text,dim=false,title=undefined)=><span title={title} className={`px-1.5 py-0.5 rounded border text-[10px] ${ok?'border-emerald-500/40 text-emerald-300 bg-emerald-500/10':dim?'border-slate-700 text-slate-500':'border-slate-700 text-slate-400'}`}>{text}</span>;
+  const reqVol=f.advRequired?.includes('calmVol');
+  const reqAdx=f.advRequired?.includes('adxTrend');
+  const reqBos=f.advRequired?.includes('bos');
+  const regimeOk=reqAdx?f.adxTrendOk:reqVol?f.calmVolOk:(f.calmVolOk??f.adxTrendOk);
+  const regimeText=f.adx!=null?`ADX ${Math.round(f.adx)}`:f.calmVolOk!=null?'ATR/Vol':'ATR/ADX';
+  const regimeTitle=`Volatilitas ${f.calmVolOk===true?'tenang':f.calmVolOk===false?'ekstrem':'—'}${f.rangeRatio!=null?` (${f.rangeRatio.toFixed(2)}x ATR)`:''} · ADX ${f.adx!=null?f.adx.toFixed(1):'—'}`;
   return <td className="px-2 py-2 whitespace-nowrap">
    <div className="flex items-center gap-1 flex-wrap">
     {pill(f.htfOk,'HTF')}
     {f.sessionRequired&&pill(f.sessionOk,'Sesi')}
     {pill(f.confOk,'Konf',r.timeframe!=='15m')}
+    {pill(regimeOk===true,regimeText,!reqVol&&!reqAdx,regimeTitle)}
+    {pill(f.bosOk===true,'BOS',!reqBos,`Struktur ${f.structure||'—'}`)}
+    {!f.newsOk&&<span title={f.news?.label} className={`px-1.5 py-0.5 rounded border text-[10px] ${f.advRequired?.includes('noNews')?'border-rose-500/50 text-rose-300 bg-rose-500/15':'border-amber-500/40 text-amber-200 bg-amber-500/10'}`}>Berita</span>}
     {f.pass&&<span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 text-[10px] font-bold">LOLOS</span>}
    </div>
   </td>;
@@ -67,6 +77,7 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
     <p className="text-xs text-slate-400 mt-1">Harga berjalan <strong className="text-slate-200 font-mono">{fmt(price)}</strong> · sesi <strong className="text-slate-200">{session}</strong>{tolerance>0?` · toleransi ±${tolerance}`:''}</p>
    </div>
    <div className="flex gap-2 flex-wrap items-center text-xs">
+    {summary.news&&<span className={`px-2 py-1 rounded-lg border ${summary.news.blocked?TONE.caution:TONE.buy}`}>Berita: {summary.news.label}</span>}
     {summary.total>0&&<>
      <span className={`px-2 py-1 rounded-lg border ${TONE.buy}`}>Di area BUY: {summary.inBuy.length?summary.inBuy.join(', '):'—'}</span>
      <span className={`px-2 py-1 rounded-lg border ${TONE.sell}`}>Di area SELL: {summary.inSell.length?summary.inSell.join(', '):'—'}</span>
@@ -124,6 +135,25 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
      })}</tbody>
     </table></div>
     <p className="text-[11px] text-amber-200/80 mt-2 leading-relaxed">Catatan walk-forward: menunggu candle close (konfirmasi) dan target TP 2 level (Busur/Partial) justru menurunkan rata-rata hasil dibanding limit langsung + TP 1 level berikutnya (next). Filter hanya memakai arah TF besar (HTF), sesi EROPA/USA, dan konfluensi (wajib untuk M15). M30 belum lolos uji.</p>
+   </div>
+   <div className="mt-4">
+    <p className="text-slate-300 font-semibold mb-1">Uji Walk-Forward 3 Filter Lanjutan (Rezim ATR/ADX, BOS, Berita AS/NFP)</p>
+    <div className="overflow-x-auto"><table className="w-full">
+     <thead><tr className="text-left text-slate-400 border-b border-slate-700"><th className="px-2 py-1">TF</th><th className="px-2 py-1">Base (TEST)</th><th className="px-2 py-1">+Vol / +ADX (TEST)</th><th className="px-2 py-1">+BOS (TEST)</th><th className="px-2 py-1">+NoNews (TEST)</th><th className="px-2 py-1">Terbaik Lolos (TRAIN → TEST)</th></tr></thead>
+     <tbody>{Object.entries(advancedBacktest.timeframes||{}).map(([tf,a])=>{
+      const fmtT=x=>x?.n?`${sign(x.netR)} (${x.n})`:'—';
+      const bp=a.bestPassing;
+      return <tr key={tf} className="border-b border-slate-800">
+       <td className="px-2 py-1 font-semibold">{a.label}</td>
+       <td className="px-2 py-1 text-slate-400">{fmtT(a.base?.test)}</td>
+       <td className="px-2 py-1 text-slate-300">{fmtT(a.variants?.calmVol?.test)} / {fmtT(a.variants?.adxTrend?.test)}</td>
+       <td className="px-2 py-1 text-slate-300">{fmtT(a.variants?.bos?.test)}</td>
+       <td className="px-2 py-1 text-slate-300">{fmtT(a.variants?.noNews?.test)}</td>
+       <td className={`px-2 py-1 ${bp?'text-emerald-300':'text-slate-500'}`}>{bp?`${bp.name.replace('base+','')} · WR ${bp.test.winRate}% · ${sign(bp.train.netR)} → ${sign(bp.test.netR)} (${bp.test.n})`:'Tidak mengalahkan Base'}</td>
+      </tr>;
+     })}</tbody>
+    </table></div>
+    <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">Syarat lolos: TRAIN &gt; 0R, TEST &gt; Base TEST, dan TEST ≥ 15 entry. Hanya filter yang lolos di atas yang ikut memblokir status LOLOS (M15: Vol+BOS+Berita; H1: ADX+BOS+Berita; H4: Vol; Week: Vol+BOS; Daily tetap Base; M30 belum lolos). Status berita memakai jadwal deterministik NFP (Jumat 1 awal bulan 19.00–21.30 WIB), jam rilis AS (19.15–21.00 WIB), dan jendela FOMC (00.45–02.30 WIB), bukan kalender ekonomi API live.</p>
    </div>
    <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">Entry limit di level, TP di level berikutnya, SL di level sebelumnya, hanya searah JIKA. R = hasil per transaksi dalam satuan risiko, sudah dikurangi spread rata-rata (0,24); komisi & slippage belum. Hijau = unggul, biru = tipis, abu = tidak unggul. WR tinggi di level jauh (S2/S3, R2/R3) terjadi karena TP-nya dekat, bukan otomatis lebih untung. M15–M30 hanya ±3 bulan data, H1/H4/Daily ±16 bulan, Week ±10 tahun. Hasil masa lalu tidak menjamin hasil berikutnya. Rincian: docs/UJI_AREA_BUY_SELL_SESI.md.</p>
   </details>}
