@@ -37,6 +37,14 @@ test('switching MT5 server/account clears every symbol history before accepting 
   state=(await call('/api/mt5/status?symbol=EURUSD')).data;assert.equal(state.server,'Exness-TestB');assert.equal(state.connected,true);
   await call('/api/mt5/tick',quote('Exness-TestB',3,'EURUSDc'));
   state=(await call('/api/mt5/status?symbol=EURUSD')).data;assert.deepEqual(state.timeframes,{},'same-server account change also clears history');
+  const skewNow=Date.now();
+  await call('/api/mt5/tick',{server:'Exness-TestB',account:3,symbol:'EURUSDc',bid:1.1,ask:1.1002,price:1.1,digits:5,tickTimestamp:skewNow+12000});
+  state=(await call('/api/mt5/status?symbol=EURUSD')).data;
+  assert.equal(state.quoteFresh,true,'+12s broker-PC clock skew is normalized and stays fresh');
+  assert.ok(state.quoteTimestamp<=Date.now()+1000,'normalized quoteTimestamp does not remain ahead of PC clock');
+  await call('/api/mt5/tick',{server:'Exness-TestB',account:3,symbol:'EURUSDc',bid:1.1,ask:1.1002,price:1.1,digits:5,tickTimestamp:Date.now()-60000});
+  state=(await call('/api/mt5/status?symbol=EURUSD')).data;
+  assert.equal(state.quoteFresh,false,'old tick remains stale');
   assert.equal((await call('/api/mt5/tick',quote('',3,'EURUSDc'))).status,400,'source server is mandatory');
  }finally{child.kill();await new Promise(resolve=>{if(child.exitCode!==null)resolve();else child.once('exit',resolve);});}
 });

@@ -1,9 +1,9 @@
 {
   "version": "1.3.3",
-  "builtAt": "2026-11-28T14:49:14.677775",
+  "builtAt": "2026-11-28T14:58:22.664075",
   "files": 3804,
-  "sizeBytes": 73664512,
-  "sha256": "9e9bfbb2996f524d857d7868abf1389bca43c723816a12085b0d8013ddc472ed",
+  "sizeBytes": 73665024,
+  "sha256": "62e58d3f8c512a6fafb0902cb28c7be7b881e6faab8ccfce922f7f8bf3cdc0a0",
   "node": "v24.22.1",
   "python": "3.11.9",
   "sources": [
@@ -11,16 +11,16 @@
     "BINANCE"
   ],
   "contentSha256": {
-    "backend/server.js": "2d4a534f480e396adf710b14702c5aefecae4d28ce7cf817227364c470cdc0cf",
+    "backend/server.js": "89b61f7618b3cd780ffdfeda0ebdfa8d468e586cd7fc5b4165bd729b02c6f645",
     "backend/rule_engine.js": "2894d86906970d40bfd58352f5cc51c57d2ad860d02752a7bdbac9b3792befb9",
     "backend/mt5_positions.js": "fc7e72ee9fa0f7812d4240dafea382c07abf9372c4df41bdc78a4dff5b334fb2",
     "backend/market_habits.js": "06cfd8c5c4a4009acf59dbfb7ff44ae90f34543fca5c697e0947c714bf1e88db",
     "backend/market_cycle.js": "5910c26dbc62ed02468606ade37b9eab9f725a12f3b02d92256ca7533f8ead11",
     "backend/mt5_data.js": "7cf65f8f32cf10507fd87ecbd462aeea66a386cdc79e337809d780d6e2ce052d",
     "backend/reference_analysis.js": "a755b592cbe3b5652aaafc838f3dcd09d977776b2b7c24d296acd841239c12fc",
-    "exness_mt5_bridge.py": "16a05cd93ccc75e2f0d5d6a3e914f26a8e7d08ce4b722def480b7e8cdc9dae06",
+    "exness_mt5_bridge.py": "db4edbe3a8d35e8ad6a5ccf47188ab56f5b14c9182be55de75318724ca18b75d",
     "frontend/dist/assets/index-APdqMHhD.css": "a2bb4eff0427d412c42938b5d70454cd81c32638d91b0071ae6d6e8646fb7275",
-    "frontend/dist/assets/index-BIu5LQsG.js": "12a2f30f60321ace429c217d440ddafa2481f9b23c44e2a7483f41d739adce95",
-    "frontend/dist/index.html": "6078ae7d562825b0b1929b7214f2ac5d2009e0ab575b6992206d0e2d5ab52a84"
+    "frontend/dist/assets/index-k3ggirNF.js": "28c2c4bad85754d201b9c996073860a0ae3f67ca2e2ed85cb2cbea132f45a613",
+    "frontend/dist/index.html": "953594facfd18737590c356a130c3fcc136c51db2804913a785818494a01a3d0"
   }
 }

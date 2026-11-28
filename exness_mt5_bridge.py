@@ -35,7 +35,7 @@ except ImportError:
     print("Silakan jalankan perintah: pip install MetaTrader5 requests")
     sys.exit(1)
 
-BACKEND_URL = "http://localhost:3001/api/mt5/tick"
+BACKEND_URL = "http://127.0.0.1:3001/api/mt5/tick"
 SYMBOL = "XAUUSD"
 
 # Timeframe mapping MT5 -> Dashboard
@@ -49,6 +49,11 @@ TIMEFRAME_MAP = {
     "1d": mt5.TIMEFRAME_D1,
     "1w": mt5.TIMEFRAME_W1,
     "1M": mt5.TIMEFRAME_MN1,
+}
+TF_REFRESH_INTERVAL = {
+    "1m": 2.0, "5m": 2.0,
+    "15m": 5.0, "30m": 5.0, "1h": 5.0, "4h": 5.0,
+    "1d": 15.0, "1w": 15.0, "1M": 15.0,
 }
 
 def session_identity(info):
@@ -138,13 +143,17 @@ def main():
     print(f"     Akun   : {login} ({company})")
     print(f"     Target : {BACKEND_URL}")
     print("=" * 60)
-    print(f"Mulai streaming tick {SYMBOL} setiap sekitar 0.25 detik (mengikuti tick broker)...\n")
+    print(f"Mulai streaming tick {SYMBOL} (Bid, ~100 ms saat harga berubah) + refresh candle bertahap...\n")
 
     target_symbols = resolve_symbols()
     if not target_symbols:
         print("[WAIT] Simbol yang didukung belum tersedia pada akun MT5.", flush=True)
     loaded_timeframes = set()
-    history_updated = {}
+    initial_loaded = set()
+    tf_updated = {}
+    last_sent_quote = {}
+    tf_keys = list(TIMEFRAME_MAP.keys())
+    tf_cursor = 0
     last_positions_poll = -100
     http = requests.Session()
     while True:
@@ -166,7 +175,9 @@ def main():
                 if source_changed:
                     last_positions_poll = -100
                 loaded_timeframes.clear()
-                history_updated.clear()
+                initial_loaded.clear()
+                tf_updated.clear()
+                last_sent_quote.clear()
                 print(f"[SOURCE] Akun/server MT5 berubah; memuat ulang riwayat dari {server_name}.", flush=True)
 
             # Read-only account positions are independent of the selected chart symbol.
@@ -178,50 +189,80 @@ def main():
                         http.post(BACKEND_URL.rsplit('/', 1)[0] + '/positions', json=positions_snapshot, timeout=2)
                     except requests.exceptions.RequestException:
                         pass
+
+            # Pilih maksimal 1 (simbol, tf) yang sudah waktunya refresh per iterasi loop agar tidak menahan tick.
+            due_tf_by_symbol = {}
+            mono_now = time.monotonic()
+            pairs = [(sym, tf) for sym in target_symbols for tf in tf_keys if sym in initial_loaded]
+            if pairs:
+                for offset in range(len(pairs)):
+                    idx = (tf_cursor + offset) % len(pairs)
+                    sym, tf = pairs[idx]
+                    if mono_now - tf_updated.get((sym, tf), -100) >= TF_REFRESH_INTERVAL[tf]:
+                        due_tf_by_symbol[sym] = tf
+                        tf_cursor = (idx + 1) % len(pairs)
+                        break
+
             for target_symbol in target_symbols:
-                digits=mt5.symbol_info(target_symbol).digits
-                # Ambil live tick
+                digits = mt5.symbol_info(target_symbol).digits
                 tick = mt5.symbol_info_tick(target_symbol)
                 if tick is None:
-                    time.sleep(1)
                     continue
 
-                # Jika tick lebih tua dari 120 detik, pasar mungkin tutup atau libur
                 if time.time() - tick.time > 120:
                     print(f"[WARN] Pasar {target_symbol} mungkin sedang tutup/libur (tick terakhir {int(time.time() - tick.time)}s lalu)", end="\r", flush=True)
 
                 bid = float(tick.bid)
                 ask = float(tick.ask)
-                price = round((bid + ask) / 2.0, digits)
-                spread = round(ask - bid, digits)
-
-                # Refresh candle history separately; lightweight tick posts run faster.
                 timeframes = None
-                if time.monotonic() - history_updated.get(target_symbol, -100) >= 3:
+                mono_tick = time.monotonic()
+                prev_q = last_sent_quote.get(target_symbol)
+                quote_changed = prev_q is None or prev_q[0] != bid or prev_q[1] != ask or prev_q[2] != int(tick.time_msc)
+                heartbeat_due = prev_q is None or (mono_tick - prev_q[3] >= 2.0)
+
+                if target_symbol not in initial_loaded:
                     timeframes = {}
                     for tf, mt5_tf in TIMEFRAME_MAP.items():
-                        count = 240 if tf in ['1h','1M'] else 50
+                        count = 240 if tf in ['1h', '1M'] else 50
                         rates = mt5.copy_rates_from_pos(target_symbol, mt5_tf, 0, count)
                         if rates is not None and len(rates) >= 2:
-                            if (target_symbol,tf) not in loaded_timeframes:
+                            if (target_symbol, tf) not in loaded_timeframes:
                                 print(f'[READY] {tf}: {len(rates)} bars', flush=True)
-                                loaded_timeframes.add((target_symbol,tf))
+                                loaded_timeframes.add((target_symbol, tf))
                             timeframes[tf] = [
                                 [int(r['time']) * 1000, float(r['open']), float(r['high']),
                                  float(r['low']), float(r['close']), int(r['tick_volume'])]
                                 for r in rates
                             ]
+                        tf_updated[(target_symbol, tf)] = mono_tick
+                    initial_loaded.add(target_symbol)
+                elif target_symbol in due_tf_by_symbol:
+                    due_tf = due_tf_by_symbol[target_symbol]
+                    count = 240 if due_tf in ['1h', '1M'] else 50
+                    rates = mt5.copy_rates_from_pos(target_symbol, TIMEFRAME_MAP[due_tf], 0, count)
+                    tf_updated[(target_symbol, due_tf)] = mono_tick
+                    if rates is not None and len(rates) >= 2:
+                        timeframes = {
+                            due_tf: [
+                                [int(r['time']) * 1000, float(r['open']), float(r['high']),
+                                 float(r['low']), float(r['close']), int(r['tick_volume'])]
+                                for r in rates
+                            ]
+                        }
 
-                    history_updated[target_symbol] = time.monotonic()
-                # History reads can take time: sample price again immediately before sending.
-                tick = mt5.symbol_info_tick(target_symbol)
-                if tick is None:
+                if not quote_changed and not heartbeat_due and timeframes is None:
                     continue
+
+                # Sample tick terbaru segera sebelum kirim jika barusan membaca candle.
+                if timeframes is not None:
+                    fresh = mt5.symbol_info_tick(target_symbol)
+                    if fresh is not None:
+                        tick = fresh
                 bid, ask = float(tick.bid), float(tick.ask)
-                price = round((bid + ask) / 2.0, digits)
+                # Pakai Bid sebagai harga utama agar cocok dengan chart MT5.
+                price = round(bid, digits)
                 spread = round(ask - bid, digits)
 
-                # Do not label old-account history with a newly selected account/server.
                 if session_identity(mt5.account_info()) != (server_name, login):
                     break
                 active_terminal = mt5.terminal_info()
@@ -246,14 +287,15 @@ def main():
                     payload['timeframes'] = timeframes
                 resp = http.post(BACKEND_URL, json=payload, timeout=2)
                 if resp.status_code == 200:
-                    print(f"[STREAM] {server_name} | {target_symbol}: Bid={bid:.2f} Ask={ask:.2f} Mid={price:.2f} Spread={spread:.2f} -> OK", end="\r", flush=True)
+                    last_sent_quote[target_symbol] = (bid, ask, int(tick.time_msc), time.monotonic())
+                    print(f"[STREAM] {server_name} | {target_symbol}: Bid={bid:.2f} Ask={ask:.2f} Spread={spread:.2f} -> OK", end="\r", flush=True)
 
         except requests.exceptions.RequestException:
-            print("[RETRY] Menunggu backend COP TAH (http://localhost:3001)...", end="\r", flush=True)
+            print("[RETRY] Menunggu backend COP TAH (http://127.0.0.1:3001)...", end="\r", flush=True)
         except Exception as e:
             print(f"\n[ERROR] {e}")
 
-        time.sleep(0.25)
+        time.sleep(0.10)
 
 if __name__ == "__main__":
     try:

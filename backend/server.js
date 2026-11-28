@@ -1120,6 +1120,10 @@ app.post('/api/mt5/tick', async (req, res) => {
     lastBrokerPrices[priceKey] = livePrice;
     liveCache[priceKey] = { basePrice: livePrice, lastFetch: Date.now() };
 
+    const rawTickTs = Number.isFinite(tickTimestamp) ? tickTimestamp : 0;
+    // Toleransi selisih jam server broker–PC hingga 60 detik agar tick live tidak ditolak sebagai masa depan.
+    const normalizedQuoteTs = rawTickTs > receivedAt && rawTickTs - receivedAt <= 60000 ? receivedAt : rawTickTs;
+
     symbolState = {
       connected: true,
       timeframes: nextTimeframes,
@@ -1135,7 +1139,7 @@ app.post('/api/mt5/tick', async (req, res) => {
       spread: numSpread,
       spreadLabel: `${spreadPts} points (${numSpread.toFixed(quoteDigits)} satuan harga)`,
       lastTickTime: receivedAt,
-      quoteTimestamp:Number.isFinite(tickTimestamp)?tickTimestamp:0,
+      quoteTimestamp:normalizedQuoteTs,
       candles: Array.isArray(candles) && candles.length > 0 ? candles : symbolState.candles,
       timeframe: Array.isArray(candles) && candles.length > 0 ? timeframe : symbolState.timeframe,
     };
