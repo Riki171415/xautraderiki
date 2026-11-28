@@ -1,9 +1,9 @@
 {
   "version": "1.3.3",
-  "builtAt": "2026-11-28T13:38:24.231250",
+  "builtAt": "2026-11-28T14:49:14.677775",
   "files": 3804,
-  "sizeBytes": 73662976,
-  "sha256": "6d2bc0726733d0fc8802003468b6f731e1bb309e8f351744c7e07f42698bb6a6",
+  "sizeBytes": 73664512,
+  "sha256": "9e9bfbb2996f524d857d7868abf1389bca43c723816a12085b0d8013ddc472ed",
   "node": "v24.22.1",
   "python": "3.11.9",
   "sources": [
@@ -19,8 +19,8 @@
     "backend/mt5_data.js": "7cf65f8f32cf10507fd87ecbd462aeea66a386cdc79e337809d780d6e2ce052d",
     "backend/reference_analysis.js": "a755b592cbe3b5652aaafc838f3dcd09d977776b2b7c24d296acd841239c12fc",
     "exness_mt5_bridge.py": "16a05cd93ccc75e2f0d5d6a3e914f26a8e7d08ce4b722def480b7e8cdc9dae06",
-    "frontend/dist/assets/index-CWybMGGn.js": "64d0536a682cc91c58141598ac44836a89aa4f4aae34baa034e762a128acd461",
-    "frontend/dist/assets/index-DjFfrxED.css": "d8d436479d28bcc7884b9c5f8b8bdc4feae6c7e5dac2f09bb65e9125a1948584",
-    "frontend/dist/index.html": "fde7c913ac1c08a7767e06dbf8f5601befa880920727220cdc03a82f3afe7092"
+    "frontend/dist/assets/index-APdqMHhD.css": "a2bb4eff0427d412c42938b5d70454cd81c32638d91b0071ae6d6e8646fb7275",
+    "frontend/dist/assets/index-BIu5LQsG.js": "12a2f30f60321ace429c217d440ddafa2481f9b23c44e2a7483f41d739adce95",
+    "frontend/dist/index.html": "6078ae7d562825b0b1929b7214f2ac5d2009e0ab575b6992206d0e2d5ab52a84"
   }
 }

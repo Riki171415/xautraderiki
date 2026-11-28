@@ -21,7 +21,7 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
  const decimals=data?.decimals??3;
  const fmt=n=>Number.isFinite(n)?n.toFixed(decimals):'—';
  const session=activeSessionAt(Date.now(),data?.marketCycle);
- const {rows,summary}=buySellZones(matrix?.rsColumns||[],price,{tolerance,session,zoneRegime:data?.zoneRegime,now:Date.now()});
+ const {rows,summary}=buySellZones(matrix?.rsColumns||[],price,{tolerance,session,zoneRegime:data?.zoneRegime,now:Date.now(),decimals});
  const shown=onlyPassed?rows.filter(r=>r.filter?.pass):rows;
  // Backtest hanya untuk XAUUSD Exness; instrumen lain tidak diberi statistik pinjaman.
  const tested=/XAU/i.test(data?.symbol||'')&&(data?.broker?.id||'EXNESS')==='EXNESS';
@@ -93,18 +93,20 @@ export default function BuySellZones({data,liveTick,tolerance=0,timeframe,onSele
    <table className="w-full text-xs">
     <thead><tr className="text-left text-slate-400 border-b border-slate-700">
      <th className="px-2 py-2">TF</th><th className="px-2 py-2">JIKA</th>
-     <th className="px-2 py-2">Area BUY (S2–S1)</th><th className="px-2 py-2">Area SELL (R1–R2)</th>
+     <th className="px-2 py-2">Area BUY (S2–S1)</th><th className="px-2 py-2">Area SELL (R1–R2)</th><th className="px-2 py-2">Area Uji (Entry → TP / SL)</th>
      <th className="px-2 py-2">Jarak</th><th className="px-2 py-2">Status</th><th className="px-2 py-2">Filter Uji</th><th className="px-2 py-2">Historis (searah JIKA)</th>
     </tr></thead>
     <tbody>{shown.map(r=>{
      const clickable=onSelect&&SELECTABLE.includes(r.timeframe);
      const active=r.timeframe===timeframe;
+     const tz=r.testedArea;
      return <tr key={r.timeframe} onClick={clickable?()=>onSelect(r.timeframe):undefined} className={`border-b border-slate-800 ${clickable?'cursor-pointer hover:bg-slate-800/50':''} ${active?'bg-slate-800/70':''}`} title={clickable?`Buka ${r.label} sebagai timeframe utama`:undefined}>
       <td className="px-2 py-2 font-semibold whitespace-nowrap">{r.label}{active&&<span className="ml-1 text-amber-300">●</span>}</td>
-      {!r.available?<td colSpan={7} className="px-2 py-2 text-slate-500">{r.text}</td>:<>
+      {!r.available?<td colSpan={8} className="px-2 py-2 text-slate-500">{r.text}</td>:<>
        <td className={`px-2 py-2 font-semibold ${r.direction==='UP'?'text-emerald-300':r.direction==='DOWN'?'text-rose-300':'text-slate-400'}`}>{r.direction==='UP'?'▲ UP':r.direction==='DOWN'?'▼ DOWN':'= NETRAL'}</td>
        {zoneCell(r.buy,'BUY',r)}
        {zoneCell(r.sell,'SELL',r)}
+       <td className="px-2 py-2 font-mono whitespace-nowrap" title={tz?.detail}>{tz?<span className={tz.passed?(tz.side==='BUY'?'text-emerald-300 font-semibold':'text-rose-300 font-semibold'):'text-slate-400'}>{tz.side} {tz.entryLabel} ({fmt(tz.entry)}) · TP {tz.tpLabel} · SL {tz.slLabel}</span>:<span className="text-slate-500">—</span>}</td>
        <td className="px-2 py-2 font-mono whitespace-nowrap text-slate-400">{r.status==='BETWEEN'?<>↓{fmt(r.distanceToBuy)} · ↑{fmt(r.distanceToSell)}</>:'—'}</td>
        <td className="px-2 py-2"><span className={`inline-block px-2 py-1 rounded-md border whitespace-nowrap ${TONE[r.tone]||TONE.wait}`}>{r.text}</span></td>
        {filterCell(r)}

@@ -28,6 +28,10 @@ test('unified header exposes one source selector, accessible controls and honest
  const europe=renderToString(React.createElement(Session,{now:europeNow,data:{marketCycle:{activeSession:'EROPA',hshReference:{name:'USA',coverage:true,status:'completed',hshOpen:4200}}}})).replace(/<!--.*?-->/g,'');
  assert.match(europe.split('</summary>')[0],/HSH USA sebelumnya/);assert.match(europe.split('</summary>')[0],/4200.000/);
  const missing=renderToString(React.createElement(Session,{now:europeNow})).replace(/<!--.*?-->/g,'');assert.match(missing.split('</summary>')[0],/HSH USA sebelumnya/);assert.match(missing.split('</summary>')[0],/Menunggu riwayat sesi/);
+ const transisi=renderToString(React.createElement(Session,{now:Date.UTC(2026,9,19,22),data:{marketCycle:{activeSession:'TRANSISI',hshReference:null}}})).replace(/<!--.*?-->/g,'');
+ assert.ok(transisi.includes('Transisi · menunggu sesi berikutnya'));
+ const waitingD1=renderToString(React.createElement(Session,{now:europeNow,data:{marketCycle:{clockMode:'BROKER_DAILY',activeSession:'MENUNGGU D1',sessions:[],hshReference:null}}})).replace(/<!--.*?-->/g,'');
+ assert.ok(waitingD1.includes('Transisi · menunggu sesi berikutnya'));
  const {default:Markers}=await server.ssrLoadModule('/src/components/H4MarkerDetails.jsx');
  const base={timeframe:'4h',label:'H4',pivot:100,sup1:90,res4:140,sup4:60};
  const wait={action:'WAIT',reason:'Harga belum segar',attentionAreas:[],areas:[]};

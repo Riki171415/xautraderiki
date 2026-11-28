@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {zoneForColumn,buySellZones,historicalHint,evaluateZoneFilters} from './buySellZones.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {zoneForColumn,buySellZones,historicalHint,evaluateZoneFilters,testedAreaForColumn} from './buySellZones.mjs';
 const col=(o={})=>({timeframe:'4h',openN:'105',openB:'100',res1:'110',res2:'115',sup1:'95',sup2:'90',...o});
 test('JIKA UP makes BUY primary at S2…S1 and flags price inside',()=>{const z=zoneForColumn(col(),93);assert.equal(z.primary,'BUY');assert.equal(z.status,'IN_BUY');assert.equal(z.text,'DI AREA BUY');assert.equal(z.buy.low,90);assert.equal(z.buy.high,95);});
 test('JIKA DOWN makes SELL primary at R1…R2',()=>{const z=zoneForColumn(col({openN:'99'}),112);assert.equal(z.primary,'SELL');assert.equal(z.status,'IN_SELL');assert.equal(z.tone,'sell');});
@@ -66,5 +66,28 @@ test('evaluateZoneFilters enforces HTF+Session+walk-forward advanced rules per T
  assert.deepEqual(noRegime.summary.passed,['Daily']);
  // Untested TF (e.g. Month) has tested=false
  assert.equal(evaluateZoneFilters(zoneForColumn(col({timeframe:'1M'}),100),cols,'EROPA',{now:NORMAL_TIME}).tested,false);
+});
+test('testedAreaForColumn picks tested entry/TP/SL levels per TF and marks pass vs wait',()=>{
+ const fullCol=(o={})=>({timeframe:'4h',openN:'105',openB:'100',res3:'120',res2:'115',res1:'110',pivot:'100',sup1:'95',sup2:'90',sup3:'85',sup4:'80',...o});
+ // Daily JIKA UP -> S2 entry, S1 TP, S3 SL
+ const dCol=fullCol({timeframe:'1d'});
+ const dArea=testedAreaForColumn(zoneForColumn(dCol,88),dCol,{pass:true});
+ assert.equal(dArea.entryKey,'sup2');assert.equal(dArea.entryLabel,'S2');
+ assert.equal(dArea.tpKey,'sup1');assert.equal(dArea.slKey,'sup3');
+ assert.equal(dArea.badge,'BUY UJI ✓');assert.equal(dArea.inArea,true);
+ // H4 JIKA UP -> pivot when pivot < openN, fallback to sup1 when pivot >= openN
+ const h4Pivot=fullCol({timeframe:'4h',openN:'105',pivot:'100'});
+ assert.equal(testedAreaForColumn(zoneForColumn(h4Pivot,102),h4Pivot,{pass:false}).entryKey,'pivot');
+ assert.equal(testedAreaForColumn(zoneForColumn(h4Pivot,102),h4Pivot,{pass:false}).badge,'AREA BUY');
+ const h4Fallback=fullCol({timeframe:'4h',openN:'99',openB:'98',pivot:'100'});
+ assert.equal(testedAreaForColumn(zoneForColumn(h4Fallback,96),h4Fallback,{pass:true}).entryKey,'sup1');
+ // H1 JIKA DOWN -> pivot when pivot > openN
+ const h1Down=fullCol({timeframe:'1h',openN:'98',openB:'100',pivot:'100'});
+ const h1Area=testedAreaForColumn(zoneForColumn(h1Down,101),h1Down,{pass:true});
+ assert.equal(h1Area.side,'SELL');assert.equal(h1Area.entryKey,'pivot');assert.equal(h1Area.tpKey,'sup1');assert.equal(h1Area.slKey,'res1');
+ assert.equal(h1Area.badge,'SELL UJI ✓');
+ // M30 returns null (not passed in walk-forward)
+ const m30=fullCol({timeframe:'30m'});
+ assert.equal(testedAreaForColumn(zoneForColumn(m30,100),m30,{pass:false}),null);
 });
 

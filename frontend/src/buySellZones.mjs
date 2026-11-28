@@ -8,6 +8,15 @@ export const ZONE_TF_LABELS={'1m':'M1','5m':'M5','15m':'M15','30m':'M30','1h':'H
 export const ZONE_PARENT_TFS={'15m':['1h','4h'],'30m':['4h','1d'],'1h':['4h','1d'],'4h':['1d','1w'],'1d':['1w','1M'],'1w':['1M']};
 // Syarat lanjutan yang lolos uji walk-forward (train.netR > 0 && test.netR > base.test.netR && test.n >= 15).
 export const ZONE_ADV_RULES={'15m':['calmVol','bos','noNews'],'1h':['adxTrend','bos','noNews'],'4h':['calmVol'],'1d':[],'1w':['calmVol','bos']};
+export const ZONE_LADDER=['sup4','sup3','sup2','sup1','pivot','res1','res2','res3','res4'];
+export const ZONE_KEY_LABEL={sup4:'S4',sup3:'S3',sup2:'S2',sup1:'S1',pivot:'PV',res1:'R1',res2:'R2',res3:'R3',res4:'R4'};
+const TESTED_CANDIDATES={
+ '15m':{BUY:['sup1'],SELL:['res1']},
+ '1h':{BUY:['pivot','sup1'],SELL:['pivot','res1']},
+ '4h':{BUY:['pivot','sup1'],SELL:['pivot','res1']},
+ '1d':{BUY:['sup2','sup1'],SELL:['pivot','res1']},
+ '1w':{BUY:['pivot','sup1'],SELL:['pivot','res1']},
+};
 const CONF_KEYS=['sup3','sup2','sup1','pivot','res1','res2','res3'];
 
 const num=v=>v==null||v===''?NaN:Number(v);
@@ -80,12 +89,39 @@ export function zoneForColumn(col,price,{tolerance=0}={}){
  return {...base,status,tone,text,distanceToBuy:distBuy>0?distBuy:0,distanceToSell:distSell>0?distSell:0};
 }
 
+export function testedAreaForColumn(row,col,filter,{tolerance=0,decimals=null}={}){
+ const candidates=TESTED_CANDIDATES[row?.timeframe]?.[row?.primary];
+ const openN=num(col?.openN);
+ if(!candidates||!row?.available||!row.primary||!Number.isFinite(openN))return null;
+ const side=row.primary,buy=side==='BUY',tol=Math.max(0,Number(tolerance)||0);
+ const fmt=v=>decimals!=null?v.toFixed(decimals):String(Number(v.toFixed(3)));
+ for(const entryKey of candidates){
+  const idx=ZONE_LADDER.indexOf(entryKey);
+  const tpKey=buy?ZONE_LADDER[idx+1]:ZONE_LADDER[idx-1];
+  const slKey=buy?ZONE_LADDER[idx-1]:ZONE_LADDER[idx+1];
+  const entry=num(col?.[entryKey]),tp=num(col?.[tpKey]),sl=num(col?.[slKey]);
+  if(![entry,tp,sl].every(Number.isFinite))continue;
+  const ordered=buy?(sl<entry&&entry<tp&&entry<openN):(sl>entry&&entry>tp&&entry>openN);
+  if(!ordered)continue;
+  const low=Math.min(entry,sl)-tol,high=Math.max(entry,sl)+tol;
+  const inArea=Number.isFinite(row.price)&&row.price>=low&&row.price<=high;
+  const passed=Boolean(filter?.pass);
+  const entryLabel=ZONE_KEY_LABEL[entryKey],tpLabel=ZONE_KEY_LABEL[tpKey],slLabel=ZONE_KEY_LABEL[slKey];
+  const badge=passed?(buy?'BUY UJI ✓':'SELL UJI ✓'):(buy?'AREA BUY':'AREA SELL');
+  const detail=`${row.label} ${side} ${entryLabel} (${fmt(entry)}) · TP ${tpLabel} (${fmt(tp)}) · SL ${slLabel} (${fmt(sl)}) · ${passed?'lolos filter':'tunggu filter'}`;
+  return {side,entryKey,entryLabel,entry,tpKey,tpLabel,tp,slKey,slLabel,sl,low,high,passed,inArea,badge,detail};
+ }
+ return null;
+}
+
 export function buySellZones(columns=[],price,options={}){
  const now=options.now??Date.now();
  const zoneRegime=options.zoneRegime||null;
  const rows=(columns||[]).map(c=>{
   const r=zoneForColumn(c,price,options);
-  return {...r,filter:evaluateZoneFilters(r,columns,options.session??null,{regime:zoneRegime?.[r.timeframe]??null,now,rules:options.rules??null})};
+  const filter=evaluateZoneFilters(r,columns,options.session??null,{regime:zoneRegime?.[r.timeframe]??null,now,rules:options.rules??null});
+  const testedArea=testedAreaForColumn(r,c,filter,options);
+  return {...r,filter,testedArea};
  });
  const ready=rows.filter(r=>r.available&&r.status!=='NO_PRICE');
  const summary={

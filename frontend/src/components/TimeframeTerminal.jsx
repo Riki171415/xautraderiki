@@ -12,6 +12,8 @@ import {useState,useEffect} from 'react';
 import {terminalAnalysis} from '../terminalAnalysis.mjs';
 import TerminalAnalysisDetails from './TerminalAnalysisDetails';
 import {matrixPlan,planBadges} from '../matrixPlan.mjs';
+import {buySellZones} from '../buySellZones.mjs';
+import {activeSessionAt} from '../liveMatrix.mjs';
 const LEVELS=['res4','res3','res2','res1','pivot','sup1','sup2','sup3','sup4'];
 const name=k=>k==='pivot'?'PIVOT':k.replace('res','R').replace('sup','S');
 export default function TimeframeTerminal({data,rows,columns,price,decimals,tolerance,now,focusedTf,onTolerance,initialSection='summary',dailyTarget='AUTO',onDailyTarget,terminalSection,onTerminalSection,onTerminalSelect,onOpenAnalysis}) {
@@ -32,6 +34,7 @@ export default function TimeframeTerminal({data,rows,columns,price,decimals,tole
  const levelRoles=k=>plan.observerOnly||!activePlan(plan)?confluenceCell(anchorPlan,column||{},k).map(m=>m.role):planBadges(plan,k);
  const activePlan=p=>['BUY LIMIT','SELL LIMIT'].includes(p.action);
  const active=['BUY LIMIT','SELL LIMIT'].includes(plan.action);
+ const tz=buySellZones(columns,Number(price),{tolerance,session:activeSessionAt(now,data?.marketCycle),zoneRegime:data?.zoneRegime,now,decimals}).rows.find(r=>r.timeframe===selected)?.testedArea;
  const tabs=[['1m','M1'],['5m','M5'],['15m','M15'],['30m','M30'],['1h','H1'],['4h','H4'],['market','Market'],['1d','Daily'],['1w','Week'],['1M','Month'],['3M','Quarter'],['6M','Semester'],['1Y','Year']];
  return <div className={`tf-terminal tf-restored-terminal tf-section-${section}`}>
   <div className="tf-terminal-intro"><div><span>TERMINAL & ENTRY</span><h2>{tabs.find(t=>t[0]===selected)?.[1]||selected} <small>{data.symbol} · satu timeframe, satu pembacaan</small></h2></div><div className="tf-terminal-quote"><small>{quoteIsStale(data,now)?'Harga terakhir':'Harga sumber aktif'}</small><strong>{fmt(Number(price))}</strong></div></div>
@@ -50,7 +53,7 @@ export default function TimeframeTerminal({data,rows,columns,price,decimals,tole
      <small>Sentuhan R/S dipantau otomatis terpisah dari rencana. Status TP transaksi belum diverifikasi jika urutan entry → target belum terbukti.</small>
     </section>
     <section className="tf-marker-panel"><header><h3>Penanda Harga <small>{Object.values(column.touchedLevels||{}).filter(Boolean).length}/9 level tersentuh · diperbarui otomatis</small></h3><b>{fmt(price)}</b></header>
-     <div className="tf-level-markers">{LEVELS.map(k=><div key={k} className={`${column.touchedLevels?.[k]?'is-hit':''} ${nearest===k?'is-nearest':''} ${k==='pivot'?'is-pivot':k.startsWith('res')?'is-res':'is-sup'}`}><strong>{name(k)}{(strengths[k].support||strengths[k].resistance)&&<em className="tf-role-label tf-cell-strength" title={strengths[k].reason}>{strengths[k].support?'SUP KUAT':'RES KUAT'}</em>}{levelRoles(k).map(role=><em className={`tf-role-label ${role.startsWith('TP')?'tf-cell-tp':role==='SL'?'tf-cell-sl':role.startsWith('BUY')?'tf-cell-buy':role==='AREA H4'?'tf-cell-area':'tf-cell-sell'}`} key={role}>{role}</em>)}{nearest===k&&<em>TERDEKAT</em>}</strong><b>{fmt(column[k])}</b><span>{model.stale?'DATA/PERIODE BELUM AKTIF':column.touchedLevels?.[k]?'✓ TERSENTUH':'○ BELUM TERSENTUH'}</span></div>)}</div>
+     <div className="tf-level-markers">{LEVELS.map(k=><div key={k} className={`${column.touchedLevels?.[k]?'is-hit':''} ${nearest===k?'is-nearest':''} ${k==='pivot'?'is-pivot':k.startsWith('res')?'is-res':'is-sup'}`}><strong>{name(k)}{(strengths[k].support||strengths[k].resistance)&&<em className="tf-role-label tf-cell-strength" title={strengths[k].reason}>{strengths[k].support?'SUP KUAT':'RES KUAT'}</em>}{tz&&tz.entryKey===k&&<em className={`tf-role-label ${tz.side==='BUY'?'tf-cell-buy':'tf-cell-sell'}`} title={tz.detail}>{tz.badge}</em>}{tz&&tz.tpKey===k&&<em className="tf-role-label tf-cell-tp" title={tz.detail}>TP UJI</em>}{tz&&tz.slKey===k&&<em className="tf-role-label tf-cell-sl" title={tz.detail}>SL UJI</em>}{levelRoles(k).map(role=><em className={`tf-role-label ${role.startsWith('TP')?'tf-cell-tp':role==='SL'?'tf-cell-sl':role.startsWith('BUY')?'tf-cell-buy':role==='AREA H4'?'tf-cell-area':'tf-cell-sell'}`} key={role}>{role}</em>)}{nearest===k&&<em>TERDEKAT</em>}</strong><b>{fmt(column[k])}</b><span>{model.stale?'DATA/PERIODE BELUM AKTIF':column.touchedLevels?.[k]?'✓ TERSENTUH':'○ BELUM TERSENTUH'}</span></div>)}</div>
      {plan.observerOnly&&<details className="tf-plan-explanation"><summary>Hubungan dengan H4</summary><p>{plan.reason}</p></details>}
      {plan.observerOnly&&plan.target!=null&&<p>Acuan H4: <b>{fmt(plan.target)}</b></p>}
      <small>Hijau = level tersentuh. Penanda harga dipisahkan dari validasi rencana entry.</small>
